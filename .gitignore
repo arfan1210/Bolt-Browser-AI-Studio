@@ -1,0 +1,17 @@
+# build outputs
+.gradle/
+build/
+app/build/
+
+# signing & machine-local config — never commit these
+*.jks
+*.keystore
+keystore.properties
+local.properties
+scripts/.gate-results.txt
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+__pycache__/
