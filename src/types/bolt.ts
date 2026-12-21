@@ -131,9 +131,21 @@ export interface AutofillProfile {
   country: string;
 }
 
-export type WallpaperId = 'none' | 'dawn' | 'tide' | 'orbit' | 'grid' | 'shards' | 'custom';
+export type WallpaperId =
+  | 'none'
+  | 'volt'
+  | 'meadow'
+  | 'arcane'
+  | 'himalaya'
+  | 'prism'
+  | 'dawn'
+  | 'tide'
+  | 'orbit'
+  | 'grid'
+  | 'shards'
+  | 'custom';
 export type TransitionStyle = 0 | 1 | 2; // 0 Slide, 1 Fade, 2 Snap
-export type AppIconId = 0 | 1 | 2 | 3 | 4; // 0 Bolt, 1 Pika, 2 Wizard, 3 Volt, 4 Neon
+export type AppIconId = 0 | 1 | 2 | 3 | 4; // 0 Bolt, 1 Pika, 2 Wizard, 3 Frost, 4 Neon
 
 export interface SearchEngine {
   name: string;

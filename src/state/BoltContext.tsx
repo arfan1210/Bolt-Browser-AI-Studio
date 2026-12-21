@@ -33,6 +33,7 @@ import { cleanUrl, countTrackers } from '../lib/urlClean';
 import { collectActiveRulesText, parseFilterLines, testUrlAgainstRules } from '../lib/filterEngine';
 import { isDockCandidate, quickTileById } from '../lib/quickTiles';
 import { BOLT_VERSION } from '../lib/changelog';
+import { triggerLightning } from '../lib/lightningFx';
 
 const STORAGE_KEY = 'bolt_browser_state_v1';
 const TRASH_KEEP_MS = 7 * 24 * 3600 * 1000;
@@ -641,13 +642,16 @@ export function BoltProvider({ children }: { children: React.ReactNode }) {
         setActiveTabId(tab.id);
         setIncognitoMode(incog);
         setScreen('browser');
+        if (url === 'bolt:home') {
+          triggerLightning({ iconId: prefs.appIcon, intensity: 'full', originX: 0.5, originY: 0.3 });
+        }
       }
       if (!incog && url !== 'bolt:home') {
         addHistory(tab.title, url);
       }
       return tab;
     },
-    [addHistory]
+    [addHistory, prefs.appIcon, setScreen]
   );
 
   const selectTab = useCallback((id: string) => {

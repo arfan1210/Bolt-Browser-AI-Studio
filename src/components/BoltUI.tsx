@@ -27,10 +27,12 @@ export function BoltSwitch({
       }}
     >
       <span
-        className="inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-150"
+        className="inline-block h-5 w-5 rounded-full shadow-sm"
         style={{
           transform: checked ? 'translateX(23px)' : 'translateX(3px)',
           backgroundColor: checked ? 'var(--bolt-accent-fg, #FFFFFF)' : 'var(--bolt-text-dim)',
+          transition:
+            'transform calc(220ms * var(--bolt-motion-scale)) var(--bolt-ease-spring), background-color calc(160ms * var(--bolt-motion-scale)) var(--bolt-ease-out)',
         }}
       />
     </button>
@@ -88,15 +90,8 @@ export function ListRow({
   danger?: boolean;
   onClick?: () => void;
 }) {
-  const Tag = onClick ? 'button' : 'div';
-  return (
-    <Tag
-      type={onClick ? 'button' : undefined}
-      onClick={onClick}
-      className={`flex w-full min-h-[58px] items-center gap-3.5 px-4 py-3 text-left transition-colors ${
-        onClick ? 'hover:bg-[var(--bolt-surface2)] cursor-pointer' : ''
-      }`}
-    >
+  const content = (
+    <>
       {icon && (
         <div
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
@@ -126,6 +121,46 @@ export function ListRow({
           {value}
         </span>
       )}
+    </>
+  );
+
+  if (onClick && trailing) {
+    return (
+      <div className="flex w-full min-h-[58px] items-center gap-3.5 px-4 py-3 text-left transition-all duration-150 hover:bg-[var(--bolt-surface2)]">
+        <button
+          type="button"
+          onClick={onClick}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 text-left active:scale-[0.99]"
+        >
+          {content}
+        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          {trailing}
+          {chevron && (
+            <button
+              type="button"
+              onClick={onClick}
+              aria-label={title}
+              className="flex shrink-0 cursor-pointer items-center justify-center"
+            >
+              <ChevronRight className="h-4 w-4 shrink-0" style={{ color: 'var(--bolt-text-dim)' }} />
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const Tag = onClick ? 'button' : 'div';
+  return (
+    <Tag
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
+      className={`flex w-full min-h-[58px] items-center gap-3.5 px-4 py-3 text-left transition-all duration-150 ${
+        onClick ? 'hover:bg-[var(--bolt-surface2)] active:scale-[0.99] cursor-pointer' : ''
+      }`}
+    >
+      {content}
       {trailing}
       {chevron && <ChevronRight className="h-4 w-4 shrink-0" style={{ color: 'var(--bolt-text-dim)' }} />}
     </Tag>
@@ -187,7 +222,7 @@ export function ModalSheet({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="bolt-backdrop-enter fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[3px] sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div

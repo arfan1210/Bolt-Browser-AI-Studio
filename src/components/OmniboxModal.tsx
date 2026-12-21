@@ -22,6 +22,7 @@ import { BUILTIN_ENGINES, normalizeInputToUrl, queryOf, resolveBang } from '../l
 import { getInstantAnswer } from '../lib/instantAnswers';
 import { cleanUrl, countTrackers } from '../lib/urlClean';
 import { hostOf } from '../lib/themes';
+import { triggerLightning } from '../lib/lightningFx';
 
 interface Suggestion {
   key: string;
@@ -54,6 +55,7 @@ export function OmniboxModal() {
   const [netSuggestions, setNetSuggestions] = useState<string[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const typedRef = useRef(false);
 
   useEffect(() => {
     if (omniboxOpen) {
@@ -71,6 +73,7 @@ export function OmniboxModal() {
               })()
             : activeTab.url);
       setInput(seed);
+      typedRef.current = false;
       setNetSuggestions([]);
       setPickerOpen(false);
       window.setTimeout(() => {
@@ -212,11 +215,16 @@ export function OmniboxModal() {
       /^https?:\/\//i.test(target) ||
       (/^[a-z0-9.-]+\.[a-z]{2,}([/:?#].*)?$/i.test(target) && !target.includes(' '));
 
+    const shouldAnimateSearch = !raw && typedRef.current && !isBang && !looksLikeUrl;
     const url =
       isBang || looksLikeUrl
         ? normalizeInputToUrl(target, prefs.searchEngine, customEngines)
         : `bolt:search?q=${encodeURIComponent(target)}`;
+    typedRef.current = false;
     closeOmnibox();
+    if (shouldAnimateSearch) {
+      triggerLightning({ iconId: prefs.appIcon, intensity: 'full', originX: 0.5, originY: 0.25 });
+    }
     navigateTab(url);
   };
 
@@ -297,11 +305,11 @@ export function OmniboxModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-black/55 backdrop-blur-xs sm:items-center sm:justify-start sm:pt-14 sm:px-4"
+      className="bolt-backdrop-enter fixed inset-0 z-50 flex flex-col bg-black/55 backdrop-blur-xs sm:items-center sm:justify-start sm:pt-14 sm:px-4"
       onClick={closeOmnibox}
     >
       <div
-        className="bolt-surface flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-none sm:rounded-2xl"
+        className="bolt-surface bolt-omnibox-enter flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-none sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Row 1 (dialog_omnibox.xml): [Engine + chevron] [17sp input] [Clear X] */}
@@ -334,7 +342,10 @@ export function OmniboxModal() {
             ref={inputRef}
             type="text"
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => {
+              typedRef.current = true;
+              setInput(e.target.value);
+            }}
             placeholder="Search or enter address"
             className="min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-[var(--bolt-text-dim)]"
             style={{ color: 'var(--bolt-text)' }}
@@ -343,6 +354,7 @@ export function OmniboxModal() {
             <button
               type="button"
               onClick={() => {
+                typedRef.current = false;
                 setInput('');
                 inputRef.current?.focus();
               }}

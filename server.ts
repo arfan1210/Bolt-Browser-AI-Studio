@@ -209,27 +209,249 @@ function rewriteHtmlForBolt(
   // Resolve base href so relative images/CSS/fonts resolve cleanly to the origin site
   $('base').remove();
   const safeBaseHref = escapeHtml(base.toString());
+
+  // Safe in-memory storage/cookie/history shim injected BEFORE origin scripts so sites
+  // like MyAnimeList/AniList don't crash with SecurityError inside the sandboxed iframe.
+  const preShim = `<script id="bolt-env-shim">
+(function(){
+  function makeStore() {
+    var m = Object.create(null);
+    return {
+      getItem: function(k){ return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null; },
+      setItem: function(k, v){ m[k] = String(v); },
+      removeItem: function(k){ delete m[k]; },
+      clear: function(){ m = Object.create(null); },
+      key: function(i){ var ks = Object.keys(m); return i >= 0 && i < ks.length ? ks[i] : null; },
+      get length(){ return Object.keys(m).length; }
+    };
+  }
+  try { void window.localStorage; } catch (e) {
+    try { Object.defineProperty(window, 'localStorage', { configurable: true, value: makeStore() }); } catch (e2) {}
+  }
+  try { void window.sessionStorage; } catch (e) {
+    try { Object.defineProperty(window, 'sessionStorage', { configurable: true, value: makeStore() }); } catch (e2) {}
+  }
+  try { void document.cookie; } catch (e) {
+    var _ck = '';
+    try {
+      Object.defineProperty(document, 'cookie', {
+        configurable: true,
+        get: function(){ return _ck; },
+        set: function(v){
+          var pair = String(v || '').split(';')[0];
+          var eq = pair.indexOf('=');
+          if (eq > 0) {
+            var name = pair.slice(0, eq).trim();
+            var parts = _ck ? _ck.split('; ').filter(function(p){ return p.indexOf(name + '=') !== 0; }) : [];
+            parts.push(pair.trim());
+            _ck = parts.join('; ');
+          }
+        }
+      });
+    } catch (e2) {}
+  }
+  try {
+    var _ps = history.pushState.bind(history);
+    history.pushState = function(){ try { return _ps.apply(history, arguments); } catch (e) {} };
+    var _rs = history.replaceState.bind(history);
+    history.replaceState = function(){ try { return _rs.apply(history, arguments); } catch (e) {} };
+  } catch (e) {}
+})();
+</script>`;
+
   if ($('head').length > 0) {
-    $('head').prepend(`<base href="${safeBaseHref}" referrerpolicy="no-referrer">`);
+    $('head').prepend(`${preShim}<base href="${safeBaseHref}" referrerpolicy="no-referrer">`);
   } else {
-    $.root().prepend(`<head><base href="${safeBaseHref}" referrerpolicy="no-referrer"></head>`);
+    $.root().prepend(`<head>${preShim}<base href="${safeBaseHref}" referrerpolicy="no-referrer"></head>`);
   }
 
-  // Lightweight navigation bridge + grounds-aware subtle dark mode CSS
+  // Lightweight navigation bridge: keeps links, GET forms, and URL-valued <select> dropdowns
+  // (like seasonal jump menus: Fall 2026 / Winter 2027) routed cleanly through Bolt's proxy.
   const bridge = `<script>
 (function(){
+  function sendNav(rawUrl) {
+    try {
+      var u = new URL(rawUrl, document.baseURI || location.href);
+      if (u.protocol === 'http:' || u.protocol === 'https:') {
+        window.parent.postMessage({ type: 'bolt-navigate', url: u.toString() }, '*');
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
   document.addEventListener('click', function(ev) {
     var el = ev.target;
     while (el && el.tagName !== 'A') el = el.parentElement;
     if (!el) return;
+    // Allow interactive dropdown/menu toggles to open normally instead of hijacking clicks
+    if (
+      el.hasAttribute('data-bs-toggle') ||
+      el.hasAttribute('data-toggle') ||
+      el.hasAttribute('aria-haspopup') ||
+      el.getAttribute('role') === 'button'
+    ) {
+      return;
+    }
     var href = el.getAttribute('data-bolt-href') || el.getAttribute('href') || '';
     if (!href || href.charAt(0) === '#') return;
     if (/^https?:\\/\\//i.test(href)) {
       ev.preventDefault();
       ev.stopPropagation();
-      try { window.parent.postMessage({ type: 'bolt-navigate', url: href }, '*'); } catch (e) {}
+      sendNav(href);
     }
   }, true);
+  document.addEventListener('change', function(ev) {
+    var el = ev.target;
+    if (!el || el.tagName !== 'SELECT') return;
+    var val = (el.value || '').trim();
+    if (!val) return;
+    if (/^https?:\\/\\//i.test(val)) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      sendNav(val);
+    }
+  }, true);
+  function injectDropStyle() {
+    if (document.getElementById('bolt-jump-dd-style')) return;
+    var st = document.createElement('style');
+    st.id = 'bolt-jump-dd-style';
+    st.textContent =
+      '.menu-dropdown, .js-dropdown-jump { overflow: visible !important; position: relative !important; z-index: 40; }' +
+      '.bolt-dd-wrap { position: relative; display: inline-block; width: calc(100% - 16px); max-width: 420px; margin: 4px auto; text-align: left; font-family: inherit; z-index: 1000; }' +
+      '.bolt-dd-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(120,120,130,0.45); background: #FFFFFF; color: #1E293B; font-size: 15px; font-weight: 600; cursor: pointer; box-sizing: border-box; line-height: 1.25; }' +
+      '.bolt-dd-btn:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }' +
+      '.bolt-dd-chev { width: 16px; height: 16px; flex-shrink: 0; transition: transform 180ms ease; }' +
+      '.bolt-dd-wrap.open .bolt-dd-chev { transform: rotate(180deg); }' +
+      '.bolt-dd-menu { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 6px; list-style: none; border-radius: 10px; border: 1px solid rgba(120,120,130,0.35); background: #FFFFFF; color: #0F172A; box-shadow: 0 12px 30px rgba(0,0,0,0.22); max-height: 300px; overflow-y: auto; z-index: 2147483000; }' +
+      '.bolt-dd-wrap.open .bolt-dd-menu { display: block; }' +
+      '.bolt-dd-opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 10px 12px; border: 0; border-radius: 6px; background: transparent; color: #0F172A; font-size: 14.5px; font-weight: 500; text-align: left; cursor: pointer; box-sizing: border-box; }' +
+      '.bolt-dd-opt:hover, .bolt-dd-opt:focus { background: rgba(37,99,235,0.10); outline: none; }' +
+      '.bolt-dd-opt.selected { background: rgba(37,99,235,0.14); color: #1D4ED8; font-weight: 700; }';
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function closeAllDrops(except) {
+    var openOnes = document.querySelectorAll('.bolt-dd-wrap.open');
+    for (var i = 0; i < openOnes.length; i++) {
+      if (openOnes[i] !== except) {
+        openOnes[i].classList.remove('open');
+        var b = openOnes[i].querySelector('.bolt-dd-btn');
+        if (b) b.setAttribute('aria-expanded', 'false');
+      }
+    }
+  }
+  function upgradeJumpSelects() {
+    var selects = document.querySelectorAll('select');
+    for (var i = 0; i < selects.length; i++) {
+      var sel = selects[i];
+      if (sel.getAttribute('data-bolt-dd') === '1') continue;
+      var opts = sel.options;
+      if (!opts || opts.length < 2) continue;
+      var urlCount = 0;
+      for (var k = 0; k < opts.length; k++) {
+        if (/^https?:\\/\\//i.test((opts[k].value || '').trim())) urlCount++;
+      }
+      if (urlCount < 2) continue;
+      sel.setAttribute('data-bolt-dd', '1');
+      injectDropStyle();
+
+      var wrap = document.createElement('div');
+      wrap.className = 'bolt-dd-wrap';
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bolt-dd-btn';
+      btn.setAttribute('aria-haspopup', 'listbox');
+      btn.setAttribute('aria-expanded', 'false');
+
+      var curOpt = opts[sel.selectedIndex] || opts[0];
+      var lbl = document.createElement('span');
+      lbl.textContent = (curOpt && curOpt.textContent ? curOpt.textContent : 'Select').trim();
+      btn.appendChild(lbl);
+
+      var chev = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      chev.setAttribute('viewBox', '0 0 24 24');
+      chev.setAttribute('fill', 'none');
+      chev.setAttribute('stroke', 'currentColor');
+      chev.setAttribute('stroke-width', '2.5');
+      chev.setAttribute('stroke-linecap', 'round');
+      chev.setAttribute('stroke-linejoin', 'round');
+      chev.setAttribute('class', 'bolt-dd-chev');
+      var poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      poly.setAttribute('points', '6 9 12 15 18 9');
+      chev.appendChild(poly);
+      btn.appendChild(chev);
+
+      var menu = document.createElement('ul');
+      menu.className = 'bolt-dd-menu';
+      menu.setAttribute('role', 'listbox');
+
+      for (var j = 0; j < opts.length; j++) {
+        (function(opt) {
+          var li = document.createElement('li');
+          var ob = document.createElement('button');
+          ob.type = 'button';
+          ob.className = 'bolt-dd-opt' + (opt.selected ? ' selected' : '');
+          ob.setAttribute('role', 'option');
+          ob.setAttribute('aria-selected', opt.selected ? 'true' : 'false');
+          var txt = (opt.textContent || '').trim();
+          var spanT = document.createElement('span');
+          spanT.textContent = txt;
+          ob.appendChild(spanT);
+          if (opt.selected) {
+            var chk = document.createElement('span');
+            chk.textContent = '✓';
+            ob.appendChild(chk);
+          }
+          ob.addEventListener('click', function(ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            wrap.classList.remove('open');
+            btn.setAttribute('aria-expanded', 'false');
+            var targetUrl = (opt.value || '').trim();
+            if (/^https?:\\/\\//i.test(targetUrl)) {
+              lbl.textContent = txt;
+              sendNav(targetUrl);
+            }
+          });
+          li.appendChild(ob);
+          menu.appendChild(li);
+        })(opts[j]);
+      }
+
+      btn.addEventListener('click', function(ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var willOpen = !wrap.classList.contains('open');
+        closeAllDrops(wrap);
+        if (willOpen) {
+          wrap.classList.add('open');
+          btn.setAttribute('aria-expanded', 'true');
+        } else {
+          wrap.classList.remove('open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      wrap.appendChild(btn);
+      wrap.appendChild(menu);
+      sel.style.setProperty('display', 'none', 'important');
+      if (sel.parentNode) sel.parentNode.insertBefore(wrap, sel.nextSibling);
+    }
+  }
+  document.addEventListener('click', function(ev) {
+    var t = ev.target;
+    while (t && t !== document) {
+      if (t.classList && t.classList.contains('bolt-dd-wrap')) return;
+      t = t.parentNode;
+    }
+    closeAllDrops(null);
+  });
+  document.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape') closeAllDrops(null);
+  });
+  upgradeJumpSelects();
+  document.addEventListener('DOMContentLoaded', upgradeJumpSelects);
+  setTimeout(upgradeJumpSelects, 550);
   document.addEventListener('submit', function(ev) {
     var form = ev.target;
     if (!form || (form.method && form.method.toLowerCase() !== 'get')) return;
@@ -247,14 +469,161 @@ function rewriteHtmlForBolt(
 })();
 </script>`;
 
+  // Detect explicit native dark declarations in static HTML so we never double-invert
+  const htmlClass = ($('html').attr('class') || '').toLowerCase();
+  const bodyClass = ($('body').attr('class') || '').toLowerCase();
+  const dataTheme = (
+    $('html').attr('data-theme') ||
+    $('html').attr('data-color-mode') ||
+    $('body').attr('data-theme') ||
+    ''
+  ).toLowerCase();
+  const metaScheme = ($('meta[name="color-scheme"]').attr('content') || '').toLowerCase();
+  const staticNativeDark =
+    /\bdark\b/.test(htmlClass) ||
+    /\btheme-dark\b/.test(htmlClass) ||
+    /\bdark-mode\b/.test(bodyClass) ||
+    dataTheme === 'dark' ||
+    metaScheme === 'dark';
+
+  // Smart grounds-aware forced dark mode (wip/v1437 beta42–57 parity):
+  // - Honors native dark pages & dynamic theme switches (~500ms settle round)
+  // - Avoids double-inverting nested media (<picture><img>, background-image photos)
+  // - Preserves true colors on images, videos, avatars, and colorful logos
   const darkStyle = opts.dark
     ? `<style id="bolt-web-dark">
-html { background: #141417 !important; filter: invert(0.9) hue-rotate(180deg); }
-img, video, picture, canvas, svg { filter: invert(1) hue-rotate(180deg); }
+:root { color-scheme: dark; }
+html[data-bolt-dark="invert"] {
+  background-color: #F4F4F5 !important;
+  filter: invert(0.9) hue-rotate(180deg) contrast(1.03) brightness(0.97);
+}
+html[data-bolt-dark="invert"] body {
+  background-color: transparent;
+}
+html[data-bolt-dark="invert"] img:not([src$=".svg"]),
+html[data-bolt-dark="invert"] video,
+html[data-bolt-dark="invert"] canvas,
+html[data-bolt-dark="invert"] iframe,
+html[data-bolt-dark="invert"] [style*="background-image"] {
+  filter: invert(1) hue-rotate(180deg);
+}
+html[data-bolt-dark="invert"] picture > img {
+  filter: invert(1) hue-rotate(180deg);
+}
+html[data-bolt-dark="invert"] picture > img[src$=".svg"] {
+  filter: none;
+}
+/* Avoid double-inverting media inside an already re-inverted ancestor */
+html[data-bolt-dark="invert"] [style*="background-image"] img,
+html[data-bolt-dark="invert"] [style*="background-image"] video,
+html[data-bolt-dark="invert"] [style*="background-image"] picture > img {
+  filter: none !important;
+}
+/* Preserve true colors on multi-color SVG logos while letting monochrome icons adapt */
+html[data-bolt-dark="invert"] svg[data-bolt-color="1"] {
+  filter: invert(1) hue-rotate(180deg);
+}
+html[data-bolt-dark="invert"] ::selection {
+  background: rgba(96, 165, 250, 0.35);
+}
+/* Keep native select menus & popovers crisp and tappable when inverted */
+html[data-bolt-dark="invert"] select,
+html[data-bolt-dark="invert"] select option {
+  color-scheme: light;
+}
+select {
+  pointer-events: auto !important;
+}
 </style>`
+    : `<style id="bolt-select-fix">select { pointer-events: auto !important; }</style>`;
+
+  const darkProbeScript = opts.dark && !opts.blockJs
+    ? `<script id="bolt-dark-probe">
+(function(){
+  var STATIC_NATIVE_DARK = ${staticNativeDark ? 'true' : 'false'};
+  function parseRgb(str) {
+    if (!str) return null;
+    var m = str.match(/rgba?\\(\\s*(\\d+)[,\\s]+(\\d+)[,\\s]+(\\d+)(?:[,/\\s]+([\\d.]+))?/i);
+    if (!m) return null;
+    var a = m[4] === undefined ? 1 : parseFloat(m[4]);
+    if (a < 0.15) return null;
+    return [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10)];
+  }
+  function lum(rgb) {
+    var c = rgb.map(function(v){
+      var s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function sampleGroundIsDark() {
+    if (STATIC_NATIVE_DARK) return true;
+    var root = document.documentElement;
+    var body = document.body;
+    var attrs = ((root.getAttribute('data-theme') || '') + ' ' + (root.getAttribute('data-color-mode') || '') + ' ' + (root.className || '')).toLowerCase();
+    if (/\\bdark\\b|\\btheme-dark\\b/.test(attrs)) return true;
+    var candidates = [body, root];
+    if (body) {
+      var mains = document.querySelectorAll('main, [role="main"], #root, #app, #__next');
+      for (var i = 0; i < mains.length && i < 4; i++) candidates.push(mains[i]);
+    }
+    for (var j = 0; j < candidates.length; j++) {
+      var el = candidates[j];
+      if (!el) continue;
+      var rgb = parseRgb(getComputedStyle(el).backgroundColor);
+      if (rgb) return lum(rgb) < 0.26;
+    }
+    return false;
+  }
+  function tagColorSvgs() {
+    var svgs = document.querySelectorAll('svg');
+    for (var i = 0; i < svgs.length && i < 120; i++) {
+      var svg = svgs[i];
+      var rect = svg.getBoundingClientRect();
+      if (rect.width < 18 || rect.height < 18) continue;
+      var shapes = svg.querySelectorAll('path, circle, rect, polygon, ellipse');
+      var colors = {};
+      var count = 0;
+      for (var k = 0; k < shapes.length && k < 24; k++) {
+        var f = shapes[k].getAttribute('fill') || '';
+        if (f && f !== 'none' && f !== 'currentColor' && !colors[f]) {
+          colors[f] = 1;
+          count++;
+        }
+      }
+      if (count >= 2 || svg.querySelector('linearGradient, radialGradient')) {
+        svg.setAttribute('data-bolt-color', '1');
+      }
+    }
+  }
+  function applyVerdict() {
+    if (sampleGroundIsDark()) {
+      document.documentElement.removeAttribute('data-bolt-dark');
+    } else {
+      document.documentElement.setAttribute('data-bolt-dark', 'invert');
+      tagColorSvgs();
+    }
+  }
+  // Immediate check? Wait briefly for JS-hydrated dark themes (~500ms settle round)
+  if (!STATIC_NATIVE_DARK) {
+    document.addEventListener('DOMContentLoaded', function() {
+      setTimeout(applyVerdict, 500);
+    });
+    window.addEventListener('load', function() {
+      setTimeout(applyVerdict, 520);
+    });
+  }
+})();
+</script>`
     : '';
 
+  // Static fallback attribute when JS is blocked and page isn't declared native dark
+  if (opts.dark && opts.blockJs && !staticNativeDark) {
+    $('html').attr('data-bolt-dark', 'invert');
+  }
+
   if (darkStyle && $('head').length > 0) $('head').append(darkStyle);
+  if (darkProbeScript && $('head').length > 0) $('head').append(darkProbeScript);
   if ($('body').length > 0) {
     $('body').append(bridge);
   } else {
@@ -486,7 +855,47 @@ async function startServer() {
       res.setHeader('Referrer-Policy', 'no-referrer');
 
       if (contentType.includes('text/html') || contentType.includes('application/xhtml+xml')) {
-        const html = rewriteHtmlForBolt(body.toString('utf8'), finalUrl, { blockJs, dark });
+        const rawHtml = body.toString('utf8');
+        const isBotChallenge =
+          (up.status === 403 || up.status === 503 || up.status === 429) &&
+          /just a moment|cf-browser-verification|\/cdn-cgi\/challenge-platform|attention required! \| cloudflare|enable javascript and cookies to continue/i.test(
+            rawHtml
+          );
+
+        if (isBotChallenge) {
+          let host = finalUrl;
+          try {
+            host = new URL(finalUrl).hostname;
+          } catch {
+            // keep finalUrl
+          }
+          const safeHref = escapeHtml(finalUrl);
+          const safeHost = escapeHtml(host);
+          res
+            .status(200)
+            .setHeader('Content-Type', 'text/html; charset=utf-8')
+            .send(`<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; background: #131315; color: #F2F1EE; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; padding:24px; text-align:center; }
+  .card { max-width: 420px; background:#1C1C1F; border:1px solid rgba(255,255,255,.09); border-radius:20px; padding:28px 24px; }
+  .badge { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:14px; background:rgba(232,132,107,0.14); color:#E8846B; margin-bottom:14px; font-size:20px; }
+  h2 { margin:0 0 8px; font-size:18px; font-weight:600; }
+  p { margin:0 0 18px; color:#9B9A97; font-size:13.5px; line-height:1.55; word-break:break-word; }
+  a.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; background:#E8846B; color:#131315; font-weight:600; font-size:13.5px; text-decoration:none; padding:11px 18px; border-radius:12px; }
+  .host { display:block; margin-top:14px; font-family: ui-monospace, monospace; font-size:11px; color:#6B6A66; }
+</style></head>
+<body><div class="card">
+  <div class="badge">&#x1F6E1;</div>
+  <h2>${safeHost} blocked the web proxy</h2>
+  <p>This site runs a bot-verification check (Cloudflare) that cannot complete inside a proxied preview frame. Open it directly in your browser tab to load it normally.</p>
+  <a class="btn" href="${safeHref}" target="_blank" rel="noopener noreferrer">Open ${safeHost} directly</a>
+  <span class="host">${safeHref}</span>
+</div></body></html>`);
+          return;
+        }
+
+        const html = rewriteHtmlForBolt(rawHtml, finalUrl, { blockJs, dark });
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.status(up.status).send(html);
         return;

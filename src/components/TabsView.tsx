@@ -18,6 +18,7 @@ import {
 import { useBolt } from '../state/BoltContext';
 import { GROUP_COLORS, hostOf } from '../lib/themes';
 import { ModalSheet } from './BoltUI';
+import { BoltAppIcon } from './BoltAppIcon';
 import { Tab, TabGroup } from '../types/bolt';
 
 export function TabsView() {
@@ -83,7 +84,7 @@ export function TabsView() {
     setNewGroupOpen(false);
   };
 
-  const renderTabCard = (t: Tab) => {
+  const renderTabCard = (t: Tab, idx = 0) => {
     const active = t.id === activeTab.id;
     const grp = t.groupId != null ? groups.find((g) => g.id === t.groupId) : undefined;
     const stripColor = grp
@@ -98,11 +99,12 @@ export function TabsView() {
       return (
         <div
           key={t.id}
-          className="flex items-center gap-2 rounded-xl border px-3 py-2"
+          className="bolt-tab-card bolt-tile-enter flex items-center gap-2 rounded-xl border px-3 py-2"
           style={{
             backgroundColor: 'var(--bolt-surface)',
             borderColor: active ? 'var(--bolt-accent)' : 'var(--bolt-outline)',
             borderWidth: active ? '1.5px' : '1px',
+            animationDelay: `${Math.min(idx, 10) * 20}ms`,
           }}
         >
           <button
@@ -150,11 +152,12 @@ export function TabsView() {
     return (
       <div
         key={t.id}
-        className="relative flex flex-col overflow-hidden rounded-[16px] border"
+        className="bolt-tab-card bolt-tile-enter relative flex flex-col overflow-hidden rounded-[16px] border"
         style={{
           backgroundColor: 'var(--bolt-surface)',
           borderColor: active ? 'var(--bolt-accent)' : 'var(--bolt-outline)',
           borderWidth: active ? '2px' : '1px',
+          animationDelay: `${Math.min(idx, 12) * 22}ms`,
         }}
       >
         <div
@@ -175,7 +178,13 @@ export function TabsView() {
                 border: '1px solid var(--bolt-outline)',
               }}
             >
-              {t.incognito ? <VenetianMask className="h-5 w-5" /> : t.url === 'bolt:home' ? '⚡' : monogram}
+              {t.incognito ? (
+                <VenetianMask className="h-5 w-5" />
+              ) : t.url === 'bolt:home' ? (
+                <BoltAppIcon iconId={prefs.appIcon} className="h-8 w-8 rounded-[10px]" />
+              ) : (
+                monogram
+              )}
             </span>
           </button>
           {!incognitoMode && (
@@ -252,7 +261,7 @@ export function TabsView() {
 
       {/* Optional search input */}
       {searchOpen && (
-        <div className="px-4 pb-2">
+        <div className="bolt-omnibox-enter px-4 pb-2">
           <input
             type="text"
             autoFocus

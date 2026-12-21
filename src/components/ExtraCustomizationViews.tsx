@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { Copy, History, Image as ImageIcon, Moon, Plus, RotateCcw, Trash2, Upload, User } from 'lucide-react';
+import { Copy, History, Image as ImageIcon, Moon, Plus, RotateCcw, Sparkles, Trash2, Upload, User } from 'lucide-react';
 import { useBolt } from '../state/BoltContext';
-import { BUILTIN_WALLPAPERS, wallpaperDataCss } from '../lib/wallpapers';
+import { BUILTIN_WALLPAPERS, iconWallpaperId, wallpaperDataCss } from '../lib/wallpapers';
 import { WallpaperId } from '../types/bolt';
 import { BoltSwitch, EmptyState, ModalSheet, ScreenHeader, SectionLabel } from './BoltUI';
 import { formatRelativeTime } from '../lib/themes';
@@ -36,16 +36,31 @@ export function WallpaperView() {
         title="Home wallpaper"
         onBack={goBackScreen}
         actions={
-          <button
-            type="button"
-            onClick={() => {
-              updatePrefs({ wallpaperDim: 12, wallpaperBlur: 0, wallpaperZoom: 100 });
-              showToast('Style reset');
-            }}
-            className="bolt-btn-ghost flex h-9 items-center gap-1.5 px-3 text-xs font-medium"
-          >
-            <RotateCcw className="h-3.5 w-3.5" /> Reset style
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                const match = iconWallpaperId(prefs.appIcon);
+                updatePrefs({ wallpaperId: match });
+                const label = BUILTIN_WALLPAPERS.find((w) => w.id === match)?.name ?? match;
+                showToast(`Matched ${label} wallpaper`);
+              }}
+              className="bolt-btn-ghost flex h-9 items-center gap-1.5 px-3 text-xs font-medium"
+              style={{ color: 'var(--bolt-accent)' }}
+            >
+              <Sparkles className="h-3.5 w-3.5" /> Match icon
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                updatePrefs({ wallpaperDim: 12, wallpaperBlur: 0, wallpaperZoom: 100 });
+                showToast('Style reset');
+              }}
+              className="bolt-btn-ghost flex h-9 items-center gap-1.5 px-3 text-xs font-medium"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Reset style
+            </button>
+          </div>
         }
       />
       <div className="flex-1 overflow-y-auto px-4 pb-10 pt-4">
@@ -94,12 +109,12 @@ export function WallpaperView() {
             </div>
           </div>
 
-          <SectionLabel>Built-in wallpapers</SectionLabel>
+          <SectionLabel>Icon &amp; theme wallpapers</SectionLabel>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
             <button
               type="button"
               onClick={() => updatePrefs({ wallpaperId: 'none' })}
-              className="bolt-surface flex h-20 flex-col items-center justify-center gap-1 text-xs font-medium"
+              className="bolt-surface flex h-24 flex-col items-center justify-center gap-1 text-xs font-medium"
               style={{
                 borderColor: prefs.wallpaperId === 'none' ? 'var(--bolt-accent)' : 'var(--bolt-outline)',
                 borderWidth: prefs.wallpaperId === 'none' ? 2 : 1,
@@ -108,7 +123,39 @@ export function WallpaperView() {
             >
               <span>None</span>
             </button>
-            {BUILTIN_WALLPAPERS.map((wp) => {
+            {BUILTIN_WALLPAPERS.filter((wp) => wp.iconId !== undefined).map((wp) => {
+              const selected = prefs.wallpaperId === wp.id;
+              const useLightText = isDark || Boolean(wp.alwaysLightLabel);
+              return (
+                <button
+                  key={wp.id}
+                  type="button"
+                  onClick={() => updatePrefs({ wallpaperId: wp.id as WallpaperId })}
+                  className="relative flex h-24 flex-col items-center justify-end overflow-hidden rounded-2xl border p-1.5 text-xs font-semibold"
+                  style={{
+                    backgroundImage: wallpaperDataCss(wp.id, isDark),
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    borderColor: selected ? 'var(--bolt-accent)' : 'var(--bolt-outline)',
+                    borderWidth: selected ? 2 : 1,
+                    color: useLightText ? '#FFFFFF' : '#1A1A1C',
+                  }}
+                >
+                  {useLightText && (
+                    <span
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-9"
+                      style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.58), transparent)' }}
+                    />
+                  )}
+                  <span className="relative z-10">{wp.name}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <SectionLabel>Classic wallpapers</SectionLabel>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {BUILTIN_WALLPAPERS.filter((wp) => wp.iconId === undefined).map((wp) => {
               const selected = prefs.wallpaperId === wp.id;
               return (
                 <button
@@ -119,12 +166,13 @@ export function WallpaperView() {
                   style={{
                     backgroundImage: wallpaperDataCss(wp.id, isDark),
                     backgroundSize: 'cover',
+                    backgroundPosition: 'center',
                     borderColor: selected ? 'var(--bolt-accent)' : 'var(--bolt-outline)',
                     borderWidth: selected ? 2 : 1,
                     color: isDark ? '#FFFFFF' : '#1A1A1C',
                   }}
                 >
-                  {wp.name}
+                  <span className="relative z-10">{wp.name}</span>
                 </button>
               );
             })}

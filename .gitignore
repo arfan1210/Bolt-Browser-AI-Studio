@@ -6,9 +6,21 @@ app/build/
 # signing & machine-local config — never commit these
 *.jks
 *.keystore
+*.pem
+*.key
+*.asc
+*.gpg
 keystore.properties
 local.properties
+.env
+.env.*
+!.env.example
 scripts/.gate-results.txt
+
+# web build & release outputs
+node_modules/
+dist/
+release-out/
 
 # IDE / OS
 .idea/

@@ -1,0 +1,134 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+      - ai-studio-test
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-sign-release:
+    name: Build, sign & publish release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read version from package.json
+        id: pkg
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ -z "$VERSION" ]; then
+            echo "Missing version in package.json" >&2
+            exit 1
+          fi
+          case "$VERSION" in
+            *-*) PRERELEASE=true ;;
+            *) PRERELEASE=false ;;
+          esac
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Type-check and build
+        run: |
+          npm run lint
+          npm run build
+
+      - name: Package release archive & SHA-256 checksum
+        env:
+          VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          mkdir -p release-out
+          ARCHIVE="bolt-browser-web-v${VERSION}.tar.gz"
+          tar -czf "release-out/${ARCHIVE}" \
+            dist \
+            server.ts \
+            package.json \
+            tsconfig.json \
+            vite.config.ts \
+            README.md \
+            LICENSE
+          (cd release-out && sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256")
+          echo "archive=${ARCHIVE}" >> "$GITHUB_OUTPUT"
+
+      - name: Sign release with GPG (from GitHub Actions Secrets)
+        id: sign
+        env:
+          SIGNING_PRIVATE_KEY: ${{ secrets.SIGNING_PRIVATE_KEY }}
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+          VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          ARCHIVE="release-out/bolt-browser-web-v${VERSION}.tar.gz"
+          if [ -z "${SIGNING_PRIVATE_KEY}" ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::SIGNING_PRIVATE_KEY secret is not configured yet. Publishing archive with SHA-256 checksum only. Add SIGNING_PRIVATE_KEY and SIGNING_PASSPHRASE in Settings -> Secrets and variables -> Actions to enable GPG signing."
+            exit 0
+          fi
+          GNUPGHOME=$(mktemp -d)
+          chmod 700 "$GNUPGHOME"
+          export GNUPGHOME
+          trap 'rm -rf "$GNUPGHOME"' EXIT
+
+          printf '%s' "$SIGNING_PRIVATE_KEY" | gpg --batch --import
+          KEY_FPR=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}')
+          if [ -z "$KEY_FPR" ]; then
+            echo "No secret key found in SIGNING_PRIVATE_KEY" >&2
+            exit 1
+          fi
+
+          if [ -n "${SIGNING_PASSPHRASE}" ]; then
+            printf '%s' "$SIGNING_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --local-user "$KEY_FPR" --armor --detach-sign --output "${ARCHIVE}.asc" "${ARCHIVE}"
+            printf '%s' "$SIGNING_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --local-user "$KEY_FPR" --armor --detach-sign --output "${ARCHIVE}.sha256.asc" "${ARCHIVE}.sha256"
+          else
+            gpg --batch --yes --local-user "$KEY_FPR" --armor --detach-sign --output "${ARCHIVE}.asc" "${ARCHIVE}"
+            gpg --batch --yes --local-user "$KEY_FPR" --armor --detach-sign --output "${ARCHIVE}.sha256.asc" "${ARCHIVE}.sha256"
+          fi
+
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Sign release with keyless GitHub build attestation
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: 'release-out/*.tar.gz'
+
+      - name: Publish or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.pkg.outputs.tag }}
+          name: Bolt Browser Web ${{ steps.pkg.outputs.tag }}
+          prerelease: ${{ steps.pkg.outputs.prerelease == 'true' }}
+          generate_release_notes: true
+          make_latest: "false"
+          files: |
+            release-out/*.tar.gz
+            release-out/*.sha256
+            release-out/*.asc
+          fail_on_unmatched_files: false

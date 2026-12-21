@@ -43,6 +43,12 @@ html, body, #root {
   -webkit-font-smoothing: antialiased;
 }
 
+:root {
+  --bolt-ui-font-offset: 0px;
+  --bolt-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --bolt-ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+}
+
 /* Smooth scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
@@ -64,7 +70,10 @@ html, body, #root {
   background-color: var(--bolt-bar);
   backdrop-filter: blur(var(--bolt-blur));
   -webkit-backdrop-filter: blur(var(--bolt-blur));
-  transition: background-color calc(220ms * var(--bolt-motion-scale)) cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    background-color calc(220ms * var(--bolt-motion-scale)) var(--bolt-ease-out),
+    border-color calc(220ms * var(--bolt-motion-scale)) var(--bolt-ease-out),
+    transform calc(180ms * var(--bolt-motion-scale)) var(--bolt-ease-out);
 }
 
 .bolt-surface {
@@ -72,6 +81,9 @@ html, body, #root {
   border: 1px solid var(--bolt-outline);
   border-radius: var(--bolt-radius);
   box-shadow: none;
+  transition:
+    background-color calc(200ms * var(--bolt-motion-scale)) var(--bolt-ease-out),
+    border-color calc(200ms * var(--bolt-motion-scale)) var(--bolt-ease-out);
 }
 
 .bolt-surface-flat {
@@ -90,34 +102,55 @@ html, body, #root {
   border: 1px solid var(--bolt-outline);
   border-radius: 14px;
   transition:
-    transform calc(110ms * var(--bolt-motion-scale)) cubic-bezier(0.16, 1, 0.3, 1),
-    background-color calc(180ms * var(--bolt-motion-scale)) cubic-bezier(0.16, 1, 0.3, 1),
-    border-color calc(180ms * var(--bolt-motion-scale)) cubic-bezier(0.16, 1, 0.3, 1);
+    transform calc(160ms * var(--bolt-motion-scale)) var(--bolt-ease-spring),
+    background-color calc(180ms * var(--bolt-motion-scale)) var(--bolt-ease-out),
+    border-color calc(180ms * var(--bolt-motion-scale)) var(--bolt-ease-out),
+    color calc(180ms * var(--bolt-motion-scale)) var(--bolt-ease-out);
 }
-.bolt-zen-tile:active {
-  transform: scale(0.95);
+.bolt-zen-tile:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--bolt-text-dim) 28%, transparent);
+}
+.bolt-zen-tile:active:not(:disabled) {
+  transform: scale(0.94);
 }
 .bolt-zen-tile-on {
   background-color: var(--bolt-accent-soft);
   border: 1px solid var(--bolt-accent);
   color: var(--bolt-accent);
 }
+.bolt-zen-tile-on:hover:not(:disabled) {
+  border-color: var(--bolt-accent);
+}
 
 .bolt-btn-accent {
   background-color: var(--bolt-accent);
   color: var(--bolt-accent-fg, #FFFFFF);
+  transition:
+    transform calc(150ms * var(--bolt-motion-scale)) var(--bolt-ease-spring),
+    filter calc(150ms * var(--bolt-motion-scale)) var(--bolt-ease-out);
+}
+.bolt-btn-accent:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.bolt-btn-accent:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .bolt-btn-ghost {
   color: var(--bolt-tint);
   border-radius: var(--bolt-radius-sm);
   transition:
-    background-color calc(150ms * var(--bolt-motion-scale)) cubic-bezier(0.16, 1, 0.3, 1),
-    color calc(150ms * var(--bolt-motion-scale)) cubic-bezier(0.16, 1, 0.3, 1);
+    transform calc(140ms * var(--bolt-motion-scale)) var(--bolt-ease-spring),
+    background-color calc(160ms * var(--bolt-motion-scale)) var(--bolt-ease-out),
+    color calc(160ms * var(--bolt-motion-scale)) var(--bolt-ease-out);
 }
-.bolt-btn-ghost:hover {
+.bolt-btn-ghost:hover:not(:disabled) {
   background-color: var(--bolt-surface2);
   color: var(--bolt-text);
+}
+.bolt-btn-ghost:active:not(:disabled) {
+  transform: scale(0.91);
 }
 
 .bolt-tab-active {
@@ -125,25 +158,38 @@ html, body, #root {
   color: var(--bolt-accent);
 }
 
-@keyframes bolt-sheet-in {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* Speed-dial / launcher shortcut tile polish */
+.bolt-shortcut-tile {
+  transition:
+    transform calc(180ms * var(--bolt-motion-scale)) var(--bolt-ease-spring),
+    background-color calc(160ms * var(--bolt-motion-scale)) var(--bolt-ease-out);
+}
+.bolt-shortcut-tile:hover {
+  transform: translateY(-2px);
+}
+.bolt-shortcut-tile:active {
+  transform: scale(0.92);
 }
 
-.bolt-sheet-enter {
-  animation: bolt-sheet-in calc(280ms * var(--bolt-motion-scale)) cubic-bezier(0.16, 1, 0.3, 1) both;
+/* Interactive tab deck card lift */
+.bolt-tab-card {
+  transition:
+    transform calc(180ms * var(--bolt-motion-scale)) var(--bolt-ease-spring),
+    border-color calc(180ms * var(--bolt-motion-scale)) var(--bolt-ease-out),
+    background-color calc(180ms * var(--bolt-motion-scale)) var(--bolt-ease-out);
+}
+.bolt-tab-card:hover {
+  transform: translateY(-2px);
+}
+.bolt-tab-card:active {
+  transform: scale(0.97);
 }
 
-@keyframes bolt-tile-in {
+/* Motion keyframes (compositor-only: transform & opacity) */
+@keyframes bolt-screen-in {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.96);
+    transform: translateY(10px) scale(0.992);
   }
   to {
     opacity: 1;
@@ -151,34 +197,449 @@ html, body, #root {
   }
 }
 
+@keyframes bolt-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes bolt-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bolt-omnibox-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bolt-tile-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bolt-brand-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bolt-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bolt-badge-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+@keyframes bolt-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(220%); }
+}
+
+.bolt-screen-enter {
+  animation: bolt-screen-in calc(260ms * var(--bolt-motion-scale)) var(--bolt-ease-out) both;
+}
+
+.bolt-backdrop-enter {
+  animation: bolt-fade-in calc(180ms * var(--bolt-motion-scale)) ease-out both;
+}
+
+.bolt-sheet-enter {
+  animation: bolt-sheet-in calc(290ms * var(--bolt-motion-scale)) var(--bolt-ease-out) both;
+}
+
+.bolt-omnibox-enter {
+  animation: bolt-omnibox-in calc(230ms * var(--bolt-motion-scale)) var(--bolt-ease-out) both;
+}
+
 .bolt-tile-enter {
-  animation: bolt-tile-in calc(200ms * var(--bolt-motion-scale)) cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: bolt-tile-in calc(240ms * var(--bolt-motion-scale)) var(--bolt-ease-spring) both;
+}
+
+.bolt-brand-enter {
+  animation: bolt-brand-in calc(320ms * var(--bolt-motion-scale)) var(--bolt-ease-spring) both;
+}
+
+.bolt-toast-enter {
+  animation: bolt-toast-in calc(260ms * var(--bolt-motion-scale)) var(--bolt-ease-spring) both;
+}
+
+.bolt-badge-pop {
+  animation: bolt-badge-pop calc(280ms * var(--bolt-motion-scale)) var(--bolt-ease-spring);
+}
+
+.bolt-logo-mark {
+  transition: transform calc(220ms * var(--bolt-motion-scale)) var(--bolt-ease-spring);
+}
+.bolt-logo-mark:hover {
+  transform: translateY(-2px) scale(1.06) rotate(-3deg);
+}
+.bolt-logo-mark:active {
+  transform: scale(0.92);
+}
+
+.bolt-progress-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.bolt-progress-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: bolt-shimmer 1.1s linear infinite;
+}
+
+/* 0 — Bolt (default): zoom-in with slight angle settle → dwell pulse & sparks → lift-dissolve out */
+@keyframes bolt-center-veil {
+  0% { opacity: 0; }
+  14% { opacity: 1; }
+  68% { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+@keyframes bolt-center-glyph {
+  0% { opacity: 0; transform: scale(0.26) rotate(-8deg); }
+  24% { opacity: 1; transform: scale(1.02) rotate(0deg); }
+  44% { opacity: 1; transform: scale(1.055) rotate(0deg); }
+  68% { opacity: 0.98; transform: scale(1) translateY(0); }
+  100% { opacity: 0; transform: scale(1.16) translateY(-18px); }
+}
+@keyframes bolt-center-ring {
+  0%, 10% { opacity: 0; transform: scale(0.32); }
+  30% { opacity: 0.88; transform: scale(0.95); }
+  100% { opacity: 0; transform: scale(2.15); }
+}
+@keyframes bolt-center-spark {
+  0%, 16% {
+    opacity: 0;
+    transform: rotate(var(--sp-angle)) translateX(18px) scaleX(0.28);
+  }
+  34% {
+    opacity: 1;
+    transform: rotate(var(--sp-angle)) translateX(calc(var(--sp-dist) * 0.48)) scaleX(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--sp-angle)) translateX(var(--sp-dist)) scaleX(0.2);
+  }
+}
+
+.bolt-center-veil {
+  animation: bolt-center-veil 1620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bolt-center-veil-subtle {
+  animation: bolt-center-veil 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bolt-center-glyph {
+  animation: bolt-center-glyph 1620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bolt-center-glyph-subtle {
+  animation: bolt-center-glyph 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bolt-center-ring {
+  animation: bolt-center-ring 1520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.bolt-center-ring-subtle {
+  animation: bolt-center-ring 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.bolt-center-spark {
+  animation: bolt-center-spark 1380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bolt-center-spark-subtle {
+  animation: bolt-center-spark 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 1 — Pika: bouncy squash-stretch IN → 2 joyful chubby rolls → playful upward leap OUT */
+@keyframes bolt-pika-glow {
+  0% { opacity: 0; }
+  16% { opacity: 1; }
+  80% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+@keyframes bolt-pika-track {
+  0% { transform: translateX(-34vw) translateY(-18px) scale(0.84, 1.12); opacity: 0; }
+  10% { transform: translateX(-10vw) translateY(4px) scale(1.08, 0.92); opacity: 1; }
+  16% { transform: translateX(0vw) translateY(0) scale(1, 1); }
+  30% { transform: translateX(18vw) translateY(-38px) scale(0.96, 1.04); }
+  52% { transform: translateX(48vw) translateY(4px) scale(1.05, 0.95); }
+  74% { transform: translateX(76vw) translateY(-34px) scale(0.97, 1.03); }
+  90% { transform: translateX(98vw) translateY(-14px) scale(1.04, 0.96); opacity: 1; }
+  100% { transform: translateX(122vw) translateY(-56px) scale(0.86, 1.12); opacity: 0; }
+}
+@keyframes bolt-pika-spin {
+  0% { transform: rotate(-20deg); }
+  100% { transform: rotate(740deg); }
+}
+.bolt-pika-glow {
+  animation: bolt-pika-glow 2220ms ease-out both;
+}
+.bolt-pika-track {
+  animation: bolt-pika-track 2220ms cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+.bolt-pika-spin {
+  animation: bolt-pika-spin 2220ms cubic-bezier(0.32, 0.08, 0.32, 1) both;
+}
+
+/* 2 — Wizard: wand sweeps IN & charges orb → stroke-draw lightning OUT from tip → retracts & wand lowers OUT */
+@keyframes bolt-wand-glow {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  72% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+@keyframes bolt-wand-sweep {
+  0% { transform: translate(-64px, 84px) rotate(-32deg) scale(0.92); opacity: 0; }
+  20% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+  46% { transform: translate(12px, -10px) rotate(6deg) scale(1); opacity: 1; }
+  74% { transform: translate(6px, -4px) rotate(2deg) scale(1); opacity: 0.92; }
+  100% { transform: translate(-42px, 68px) rotate(-22deg) scale(0.9); opacity: 0; }
+}
+@keyframes bolt-wand-orb {
+  0%, 8% { opacity: 0; transform: scale(0.25); transform-origin: 212px 143px; }
+  22% { opacity: 1; transform: scale(1.22); transform-origin: 212px 143px; }
+  62% { opacity: 0.9; transform: scale(0.95); transform-origin: 212px 143px; }
+  100% { opacity: 0; transform: scale(0.2); transform-origin: 212px 143px; }
+}
+@keyframes bolt-stroke-draw {
+  0%, 16% { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+  24% { opacity: 1; }
+  36% { stroke-dasharray: 1; stroke-dashoffset: 0; opacity: 1; }
+  66% { stroke-dasharray: 1; stroke-dashoffset: 0; opacity: 0.92; }
+  100% { stroke-dasharray: 1; stroke-dashoffset: -1; opacity: 0; }
+}
+@keyframes bolt-stroke-draw-fork {
+  0%, 24% { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+  38% { stroke-dasharray: 1; stroke-dashoffset: 0; opacity: 0.82; }
+  66% { stroke-dasharray: 1; stroke-dashoffset: 0; opacity: 0.65; }
+  100% { stroke-dasharray: 1; stroke-dashoffset: -1; opacity: 0; }
+}
+.bolt-wand-glow {
+  animation: bolt-wand-glow 1920ms ease-out both;
+}
+.bolt-wand-sweep {
+  animation: bolt-wand-sweep 1920ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bolt-wand-orb {
+  animation: bolt-wand-orb 1920ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bolt-stroke-draw {
+  animation: bolt-stroke-draw 1920ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bolt-stroke-draw-fork {
+  animation: bolt-stroke-draw-fork 1920ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 3 — Frost: dark storm clouds roll IN → thick snow-ice bolt strikes Himalayan peaks → clouds/peaks dissolve OUT */
+@keyframes bolt-frost-sky {
+  0% { opacity: 0; }
+  16% { opacity: 1; }
+  74% { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+@keyframes bolt-frost-flash {
+  0%, 16% { opacity: 0; }
+  26% { opacity: 1; }
+  36% { opacity: 0.3; }
+  46% { opacity: 0.85; }
+  72% { opacity: 0.25; }
+  100% { opacity: 0; }
+}
+@keyframes bolt-frost-clouds {
+  0% { opacity: 0; transform: translateY(-48px); }
+  22% { opacity: 1; transform: translateY(0); }
+  72% { opacity: 0.95; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-38px); }
+}
+@keyframes bolt-frost-peaks {
+  0% { opacity: 0; transform: translateY(44px); }
+  24% { opacity: 1; transform: translateY(0); }
+  72% { opacity: 0.92; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(34px); }
+}
+@keyframes bolt-frost-icebolt {
+  0%, 16% { opacity: 0; transform: translateY(-48px) scale(0.55); }
+  28% { opacity: 1; transform: translateY(0) scale(1.03); }
+  40% { opacity: 0.88; transform: translateY(0) scale(1); }
+  50% { opacity: 1; transform: translateY(0) scale(1.04); }
+  72% { opacity: 0.92; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(18px) scale(0.92); }
+}
+@keyframes bolt-snowflake-fall {
+  0% {
+    opacity: 0;
+    transform: translate(0, -24px) rotate(0deg) scale(0.45);
+  }
+  18% {
+    opacity: var(--sf-op, 0.88);
+    transform: translate(calc(var(--sf-dx) * 0.2), calc(var(--sf-dy) * 0.14)) rotate(calc(var(--sf-rot) * 0.2)) scale(1.04);
+  }
+  76% {
+    opacity: var(--sf-op, 0.88);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--sf-dx), var(--sf-dy)) rotate(var(--sf-rot)) scale(0.72);
+  }
+}
+.bolt-frost-sky {
+  animation: bolt-frost-sky 2320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bolt-frost-flash {
+  animation: bolt-frost-flash 2320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bolt-frost-clouds {
+  animation: bolt-frost-clouds 2320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bolt-frost-peaks {
+  animation: bolt-frost-peaks 2320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bolt-frost-icebolt {
+  animation: bolt-frost-icebolt 2320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bolt-snowflake-fall {
+  animation: bolt-snowflake-fall 2280ms cubic-bezier(0.28, 0.12, 0.28, 1) both;
+}
+
+/* 4 — Neon: beam IN → prism glint IN → hero neon bolt surges from tail → beam OFF → lift & dissolve OUT */
+@keyframes bolt-prism-beam {
+  0% { opacity: 0; transform: scaleX(0); transform-origin: 18px 572px; }
+  18% { opacity: 1; transform: scaleX(1); transform-origin: 18px 572px; }
+  66% { opacity: 0.94; transform: scaleX(1); transform-origin: 18px 572px; }
+  84%, 100% { opacity: 0; transform: scaleX(1); transform-origin: 18px 572px; }
+}
+@keyframes bolt-prism-body {
+  0% { opacity: 0; transform: scale(0.65); transform-origin: 152px 528px; }
+  18% { opacity: 1; transform: scale(1.04); transform-origin: 152px 528px; }
+  32%, 72% { opacity: 1; transform: scale(1); transform-origin: 152px 528px; }
+  100% { opacity: 0; transform: scale(0.82); transform-origin: 152px 528px; }
+}
+@keyframes bolt-prism-fan {
+  0%, 16% { opacity: 0; transform: scale(0.08); transform-origin: 180px 520px; }
+  36% { opacity: 0.92; transform: scale(1); transform-origin: 180px 520px; }
+  74% { opacity: 0.72; transform: scale(1); transform-origin: 180px 520px; }
+  100% { opacity: 0; transform: scale(1.1); transform-origin: 180px 520px; }
+}
+@keyframes bolt-neon-hero {
+  0%, 18% { opacity: 0; transform: scale(0.16); transform-origin: 208px 520px; }
+  36% { opacity: 1; transform: scale(1.01); transform-origin: 208px 520px; }
+  54% { opacity: 1; transform: scale(1.04); transform-origin: 208px 520px; }
+  74% { opacity: 0.96; transform: scale(1) translate(0, 0); transform-origin: 208px 520px; }
+  100% { opacity: 0; transform: scale(1.08) translate(16px, -22px); transform-origin: 208px 520px; }
+}
+@keyframes bolt-prism-wash {
+  0% { opacity: 0; }
+  22% { opacity: 1; }
+  72% { opacity: 0.84; }
+  100% { opacity: 0; }
+}
+.bolt-prism-beam {
+  animation: bolt-prism-beam 2020ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bolt-prism-body {
+  animation: bolt-prism-body 2020ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bolt-prism-fan {
+  animation: bolt-prism-fan 2020ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.bolt-neon-hero {
+  animation: bolt-neon-hero 2020ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bolt-prism-wash {
+  animation: bolt-prism-wash 2020ms ease-out both;
+}
+
+/* Loading bar miniature companion runners */
+@keyframes bolt-runner-pika {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-3.5px) rotate(4deg); }
+}
+@keyframes bolt-runner-paw {
+  0%, 100% { transform: translateX(-1.5px); }
+  50% { transform: translateX(1.5px); }
+}
+@keyframes bolt-runner-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes bolt-runner-pulse {
+  0%, 100% { transform: scale(0.92); opacity: 0.88; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+.bolt-runner-pika {
+  animation: bolt-runner-pika 340ms ease-in-out infinite;
+}
+.bolt-runner-paw-a {
+  animation: bolt-runner-paw 260ms ease-in-out infinite;
+}
+.bolt-runner-paw-b {
+  animation: bolt-runner-paw 260ms ease-in-out infinite reverse;
+}
+.bolt-runner-spin {
+  animation: bolt-runner-spin 1.8s linear infinite;
+}
+.bolt-runner-pulse {
+  animation: bolt-runner-pulse 720ms ease-in-out infinite;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-:root {
-  --bolt-ui-font-offset: 0px;
-}
-
 /* wip/v1437 TransitionFx styles: Slide / Fade / Snap */
 .bolt-tr-slide .bolt-sheet-enter {
-  animation: bolt-sheet-in calc(280ms * var(--bolt-motion-scale)) cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: bolt-sheet-in calc(290ms * var(--bolt-motion-scale)) var(--bolt-ease-out) both;
+}
+.bolt-tr-slide .bolt-screen-enter {
+  animation: bolt-screen-in calc(260ms * var(--bolt-motion-scale)) var(--bolt-ease-out) both;
 }
 
-@keyframes bolt-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-.bolt-tr-fade .bolt-sheet-enter {
+.bolt-tr-fade .bolt-sheet-enter,
+.bolt-tr-fade .bolt-screen-enter,
+.bolt-tr-fade .bolt-omnibox-enter {
   animation: bolt-fade-in calc(220ms * var(--bolt-motion-scale)) ease-out both;
 }
 
 .bolt-tr-snap .bolt-sheet-enter,
-.bolt-tr-snap .bolt-tile-enter {
+.bolt-tr-snap .bolt-screen-enter,
+.bolt-tr-snap .bolt-omnibox-enter,
+.bolt-tr-snap .bolt-tile-enter,
+.bolt-tr-snap .bolt-brand-enter,
+.bolt-tr-snap .bolt-toast-enter,
+.bolt-tr-snap .bolt-backdrop-enter,
+.bolt-tr-snap .bolt-badge-pop {
   animation: none !important;
 }
 

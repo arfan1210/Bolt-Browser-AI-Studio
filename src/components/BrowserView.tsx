@@ -38,8 +38,11 @@ import { useBolt } from '../state/BoltContext';
 import { BUILTIN_ENGINES } from '../lib/engines';
 import { cleanUrl } from '../lib/urlClean';
 import { formatBytes, hostOf } from '../lib/themes';
-import { wallpaperDataCss } from '../lib/wallpapers';
+import { BUILTIN_WALLPAPERS, wallpaperDataCss } from '../lib/wallpapers';
+import { getIconThemeMeta } from '../lib/iconTheme';
 import { ModalSheet } from './BoltUI';
+import { BoltAppIcon } from './BoltAppIcon';
+import { ThemedProgressBar } from './ThemedProgressBar';
 import { SearchResultsView } from './SearchResultsView';
 import { scriptMatchesUrl } from '../lib/userscripts';
 import {
@@ -148,6 +151,12 @@ export function BrowserView() {
   const adblockOn = isWebPage && (getSiteOverride(host, 'adblock', prefs.adblock) ?? prefs.adblock);
 
   const homeWallpaperCss = wallpaperDataCss(prefs.wallpaperId, isDark, prefs.wallpaperCustomUrl);
+  const useLightHomeText = Boolean(
+    homeWallpaperCss &&
+      !activeTab.incognito &&
+      (isDark || BUILTIN_WALLPAPERS.find((w) => w.id === prefs.wallpaperId)?.alwaysLightLabel)
+  );
+  const iconTheme = getIconThemeMeta(prefs.appIcon);
 
   const matchingScripts = useMemo(() => {
     if (isHome || !prefs.scriptsEnabled) return [];
@@ -449,12 +458,9 @@ export function BrowserView() {
             <MoreVertical className="h-5 w-5" />
           </button>
 
-          {/* Capsule spark line */}
+          {/* Icon-themed capsule spark line */}
           {activeTab.loading && (
-            <div
-              className="pointer-events-none absolute bottom-0 left-0 h-[2.5px] transition-all duration-300"
-              style={{ width: `${activeTab.loadProgress}%`, backgroundColor: 'var(--bolt-accent)' }}
-            />
+            <ThemedProgressBar iconId={prefs.appIcon} progress={activeTab.loadProgress} variant="capsule" />
           )}
         </div>
 
@@ -462,23 +468,30 @@ export function BrowserView() {
         {!isHome && (
           <button
             type="button"
-            onClick={() => (activeTab.loading ? stopTab() : reloadTab())}
+            onClick={() => {
+              if (activeTab.loading) {
+                stopTab();
+              } else {
+                reloadTab();
+              }
+            }}
             title={activeTab.loading ? 'Stop' : 'Reload'}
             aria-label={activeTab.loading ? 'Stop' : 'Reload'}
-            className="bolt-btn-ghost flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+            className="bolt-btn-ghost group flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
           >
-            {activeTab.loading ? <X className="h-5 w-5" /> : <RotateCw className="h-4.5 w-4.5" />}
+            {activeTab.loading ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <RotateCw className="h-4.5 w-4.5 transition-transform duration-300 group-hover:rotate-45" />
+            )}
           </button>
         )}
       </div>
 
-      {/* Hairline progress rail */}
+      {/* Icon-themed progress rail with miniature companion runner */}
       {activeTab.loading && (
-        <div className="h-[2.5px] w-full overflow-hidden">
-          <div
-            className="h-full transition-all duration-300"
-            style={{ width: `${activeTab.loadProgress}%`, backgroundColor: 'var(--bolt-accent)' }}
-          />
+        <div className="relative z-30 w-full px-1 py-0.5">
+          <ThemedProgressBar iconId={prefs.appIcon} progress={activeTab.loadProgress} variant="rail" />
         </div>
       )}
 
@@ -619,7 +632,8 @@ export function BrowserView() {
         className="bolt-btn-ghost flex h-full items-center justify-center"
       >
         <span
-          className="inline-flex h-[24px] min-w-[24px] items-center justify-center rounded-[7px] border-[2px] px-1 text-[12px] font-semibold leading-none tabular-nums"
+          key={visibleTabsCount}
+          className="bolt-badge-pop inline-flex h-[24px] min-w-[24px] items-center justify-center rounded-[7px] border-[2px] px-1 text-[12px] font-semibold leading-none tabular-nums"
           style={{ borderColor: 'var(--bolt-text)', color: 'var(--bolt-text)' }}
         >
           {visibleTabsCount > 99 ? '99+' : visibleTabsCount}
@@ -694,13 +708,12 @@ export function BrowserView() {
               </>
             )}
 
-            {/* Subtle top ambient glow when Zen skin has no wallpaper */}
-            {prefs.skin === 5 && !homeWallpaperCss && !activeTab.incognito && (
+            {/* Subtle icon-themed top ambient glow when no wallpaper is active */}
+            {!homeWallpaperCss && !activeTab.incognito && (
               <div
-                className="pointer-events-none absolute inset-x-0 top-0 h-48"
+                className="pointer-events-none absolute inset-x-0 top-0 h-56 transition-all duration-500"
                 style={{
-                  background:
-                    'radial-gradient(65% 100% at 50% 0%, color-mix(in srgb, var(--bolt-accent) 18%, transparent), transparent 75%)',
+                  background: iconTheme.homeAura,
                 }}
               />
             )}
@@ -727,13 +740,11 @@ export function BrowserView() {
 
               {/* Brand mark (3-state: 0 Icon+Wordmark, 1 Wordmark only, 2 Hidden) */}
               {(activeTab.incognito || prefs.homeLogo !== 2) && (
-                <div className="mb-1 flex flex-col items-center text-center">
+                <div className="bolt-brand-enter mb-1 flex flex-col items-center text-center">
                   {(activeTab.incognito || prefs.homeLogo === 0) && (
-                    <img
-                      src="/bolt-icon.png"
-                      alt="Bolt"
-                      className="mb-1 h-[52px] w-[52px] rounded-2xl shadow-sm"
-                      referrerPolicy="no-referrer"
+                    <BoltAppIcon
+                      iconId={prefs.appIcon}
+                      className="mb-1.5 h-[56px] w-[56px] shadow-sm"
                     />
                   )}
                   <h1
@@ -744,7 +755,7 @@ export function BrowserView() {
                     }
                     style={{
                       color:
-                        homeWallpaperCss && isDark && !activeTab.incognito
+                        useLightHomeText
                           ? '#F5F5F7'
                           : prefs.skin === 5
                             ? 'var(--bolt-text)'
@@ -760,8 +771,8 @@ export function BrowserView() {
               <button
                 type="button"
                 onClick={() => openOmnibox('')}
-                className="bolt-bar mt-4 mb-[22px] flex h-[46px] w-full items-center gap-2.5 rounded-full border px-4 text-left transition-transform active:scale-[0.99]"
-                style={{ borderColor: 'var(--bolt-outline)' }}
+                className="bolt-bar bolt-tile-enter mt-4 mb-[22px] flex h-[46px] w-full items-center gap-2.5 rounded-full border px-4 text-left transition-transform hover:scale-[1.01] active:scale-[0.985]"
+                style={{ borderColor: 'var(--bolt-outline)', animationDelay: '45ms' }}
               >
                 <img src={activeEngine.icon} alt={activeEngine.name} className="h-5 w-5 shrink-0 object-contain" />
                 <span className="flex-1 truncate text-[16px]" style={{ color: 'var(--bolt-text-dim)' }}>
@@ -773,14 +784,15 @@ export function BrowserView() {
               {/* Exact 6-column launcher speed-dial matrix (no clutter header) */}
               {!activeTab.incognito && (
                 <div className="grid w-full grid-cols-4 gap-x-1 gap-y-3 sm:grid-cols-6">
-                  {speedDialFolders.map((folder) => {
+                  {speedDialFolders.map((folder, idx) => {
                     const count = speedDial.filter((s) => s.folderId === folder.id).length;
                     return (
                       <button
                         key={folder.id}
                         type="button"
                         onClick={() => setOpenFolderId(folder.id)}
-                        className="flex flex-col items-center gap-1.5 rounded-2xl px-1 py-1.5 transition-colors hover:bg-[var(--bolt-surface2)]"
+                        className="bolt-shortcut-tile bolt-tile-enter flex flex-col items-center gap-1.5 rounded-2xl px-1 py-1.5 hover:bg-[var(--bolt-surface2)]"
+                        style={{ animationDelay: `${80 + Math.min(idx, 12) * 24}ms` }}
                       >
                         <div
                           className="bolt-bar flex h-12 w-12 items-center justify-center rounded-[14px] border"
@@ -793,7 +805,7 @@ export function BrowserView() {
                         </div>
                         <span
                           className="w-full truncate text-center text-[11.5px] font-medium"
-                          style={{ color: homeWallpaperCss && isDark ? '#F5F5F7' : 'var(--bolt-text)' }}
+                          style={{ color: useLightHomeText ? '#F5F5F7' : 'var(--bolt-text)' }}
                         >
                           {folder.name} ({count})
                         </span>
@@ -801,14 +813,18 @@ export function BrowserView() {
                     );
                   })}
 
-                  {rootShortcuts.map((s) => {
+                  {rootShortcuts.map((s, idx) => {
                     const letter = (s.title || hostOf(s.url) || '?')[0].toUpperCase();
                     return (
-                      <div key={s.id} className="group relative flex flex-col items-center">
+                      <div
+                        key={s.id}
+                        className="bolt-tile-enter group relative flex flex-col items-center"
+                        style={{ animationDelay: `${80 + Math.min(speedDialFolders.length + idx, 14) * 24}ms` }}
+                      >
                         <button
                           type="button"
                           onClick={() => navigateTab(s.url)}
-                          className="flex w-full flex-col items-center gap-1.5 rounded-2xl px-1 py-1.5 transition-colors hover:bg-[var(--bolt-surface2)]"
+                          className="bolt-shortcut-tile flex w-full flex-col items-center gap-1.5 rounded-2xl px-1 py-1.5 hover:bg-[var(--bolt-surface2)]"
                         >
                           <div
                             className="bolt-bar flex h-12 w-12 items-center justify-center rounded-[14px] border text-[17px] font-bold"
@@ -821,7 +837,7 @@ export function BrowserView() {
                           </div>
                           <span
                             className="w-full truncate text-center text-[11.5px] font-medium"
-                            style={{ color: homeWallpaperCss && isDark ? '#F5F5F7' : 'var(--bolt-text)' }}
+                            style={{ color: useLightHomeText ? '#F5F5F7' : 'var(--bolt-text)' }}
                           >
                             {s.title}
                           </span>
@@ -830,7 +846,7 @@ export function BrowserView() {
                           type="button"
                           onClick={() => removeSpeedDial(s.id)}
                           aria-label={`Remove ${s.title}`}
-                          className="absolute top-0.5 right-0.5 hidden h-5 w-5 items-center justify-center rounded-full bg-black/65 text-white group-hover:flex"
+                          className="absolute top-0.5 right-0.5 hidden h-5 w-5 items-center justify-center rounded-full bg-black/65 text-white transition-transform hover:scale-110 active:scale-90 group-hover:flex"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -842,20 +858,21 @@ export function BrowserView() {
                   <button
                     type="button"
                     onClick={() => setAddShortcutOpen(true)}
-                    className="flex flex-col items-center gap-1.5 rounded-2xl px-1 py-1.5 transition-colors hover:bg-[var(--bolt-surface2)]"
+                    className="bolt-shortcut-tile bolt-tile-enter flex flex-col items-center gap-1.5 rounded-2xl px-1 py-1.5 hover:bg-[var(--bolt-surface2)]"
+                    style={{ animationDelay: `${80 + Math.min(speedDialFolders.length + rootShortcuts.length, 16) * 24}ms` }}
                   >
                     <div
                       className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-dashed"
                       style={{
-                        borderColor: homeWallpaperCss && isDark ? 'rgba(255,255,255,0.28)' : 'var(--bolt-outline)',
-                        color: homeWallpaperCss && isDark ? 'rgba(255,255,255,0.72)' : 'var(--bolt-text-dim)',
+                        borderColor: useLightHomeText ? 'rgba(255,255,255,0.28)' : 'var(--bolt-outline)',
+                        color: useLightHomeText ? 'rgba(255,255,255,0.72)' : 'var(--bolt-text-dim)',
                       }}
                     >
                       <Plus className="h-5 w-5" />
                     </div>
                     <span
                       className="text-[11.5px] font-medium"
-                      style={{ color: homeWallpaperCss && isDark ? 'rgba(255,255,255,0.72)' : 'var(--bolt-text-dim)' }}
+                      style={{ color: useLightHomeText ? 'rgba(255,255,255,0.72)' : 'var(--bolt-text-dim)' }}
                     >
                       Add
                     </span>

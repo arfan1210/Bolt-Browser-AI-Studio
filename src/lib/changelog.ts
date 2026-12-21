@@ -1,9 +1,14 @@
-export const BOLT_VERSION = '1.4.37-beta57';
+export const BOLT_VERSION = '1.4.37-beta1';
 export const BOLT_BUILD = 204;
 export const RELEASES_API = 'https://api.github.com/repos/arfan1210/bolt-browser-releases/releases/latest';
 export const RELEASES_PAGE = 'https://github.com/arfan1210/bolt-browser-releases/releases';
 
 export const CHANGELOG_ENTRIES: { version: string; summary: string }[] = [
+  {
+    version: '1.4.37-beta1',
+    summary:
+      'Parallel web release baseline aligned with wip/v1437 (1.4.37-beta57) layout, Lucide icon set, Plus Jakarta Sans / JetBrains Mono typography, and automated signed GitHub Releases.',
+  },
   {
     version: '1.4.37-beta57',
     summary:

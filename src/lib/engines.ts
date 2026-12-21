@@ -7,11 +7,11 @@ export interface BuiltinEngine {
 }
 
 export const BUILTIN_ENGINES: BuiltinEngine[] = [
-  { name: 'Google', url: 'https://www.google.com/search?q=%s', icon: '/engines/ic_engine_google.png' },
-  { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=%s', icon: '/engines/ic_engine_ddg.png' },
-  { name: 'Bing', url: 'https://www.bing.com/search?q=%s', icon: '/engines/ic_engine_bing.png' },
-  { name: 'Brave Search', url: 'https://search.brave.com/search?q=%s', icon: '/engines/ic_engine_brave.png' },
-  { name: 'Startpage', url: 'https://www.startpage.com/sp/search?query=%s', icon: '/engines/ic_engine_startpage.png' },
+  { name: 'Google', url: 'https://www.google.com/search?q=%s', icon: '/engines/ic_engine_google.svg' },
+  { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=%s', icon: '/engines/ic_engine_ddg.svg' },
+  { name: 'Bing', url: 'https://www.bing.com/search?q=%s', icon: '/engines/ic_engine_bing.svg' },
+  { name: 'Brave Search', url: 'https://search.brave.com/search?q=%s', icon: '/engines/ic_engine_brave.svg' },
+  { name: 'Startpage', url: 'https://www.startpage.com/sp/search?query=%s', icon: '/engines/ic_engine_startpage.svg' },
 ];
 
 export const UA_PRESETS = [

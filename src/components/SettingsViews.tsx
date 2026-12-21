@@ -42,6 +42,8 @@ import {
   tagParts,
 } from '../lib/changelog';
 import { BoltSwitch, ListRow, ModalSheet, ScreenHeader, SectionLabel } from './BoltUI';
+import { BoltAppIcon } from './BoltAppIcon';
+import { triggerLightning } from '../lib/lightningFx';
 import { AppIconId, AppScreen, MotionSpeed, SkinId, ThemeMode, TransitionStyle } from '../types/bolt';
 
 interface SearchableSetting {
@@ -186,7 +188,10 @@ export function SettingsHomeView() {
 
           {/* Brand & Profile Header with Gear + Back/Close buttons (activity_settings_home.xml) */}
           <div className="flex items-center gap-3.5 px-1 pt-1">
-            <img src="/bolt-icon.png" alt="Bolt" className="h-11 w-11 rounded-2xl" referrerPolicy="no-referrer" />
+            <BoltAppIcon
+              iconId={prefs.appIcon}
+              className="h-11 w-11"
+            />
             <div className="min-w-0 flex-1">
               <div className="text-[26px] leading-tight font-bold tracking-tight" style={{ color: 'var(--bolt-text)' }}>
                 Bolt
@@ -387,7 +392,7 @@ export function SettingsHomeView() {
 }
 
 export function AppearanceView() {
-  const { prefs, updatePrefs, goBackScreen, setScreen } = useBolt();
+  const { prefs, updatePrefs, goBackScreen, setScreen, showToast } = useBolt();
 
   return (
     <div className="bolt-settings-scale flex h-full flex-col overflow-hidden" style={{ backgroundColor: 'var(--bolt-bg)' }}>
@@ -540,8 +545,23 @@ export function AppearanceView() {
               onClick={() => setScreen('wallpaper')}
             />
             <div className="p-3.5 space-y-2.5">
-              <div className="text-sm font-medium" style={{ color: 'var(--bolt-text)' }}>
-                App icon style
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-sm font-medium" style={{ color: 'var(--bolt-text)' }}>
+                    App icon style
+                  </div>
+                  <div className="truncate text-[11px]" style={{ color: 'var(--bolt-text-dim)' }}>
+                    {(APP_ICONS.find((i) => i.id === prefs.appIcon) ?? APP_ICONS[0]).note}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => triggerLightning({ iconId: prefs.appIcon, intensity: 'full' })}
+                  className="bolt-zen-tile flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium"
+                  style={{ color: 'var(--bolt-accent)' }}
+                >
+                  <Zap className="h-3.5 w-3.5" /> Replay
+                </button>
               </div>
               <div className="grid grid-cols-5 gap-2">
                 {APP_ICONS.map((ic) => {
@@ -550,19 +570,18 @@ export function AppearanceView() {
                     <button
                       key={ic.id}
                       type="button"
-                      onClick={() => updatePrefs({ appIcon: ic.id as AppIconId })}
-                      className="flex flex-col items-center gap-1.5 rounded-xl p-2 transition-colors"
+                      onClick={() => {
+                        updatePrefs({ appIcon: ic.id as AppIconId });
+                        triggerLightning({ iconId: ic.id as AppIconId, intensity: 'full' });
+                        showToast(`${ic.name.split(' ')[0]} icon applied`);
+                      }}
+                      className="bolt-shortcut-tile flex flex-col items-center gap-1.5 rounded-xl p-2"
                       style={{
                         backgroundColor: selected ? 'var(--bolt-accent-soft)' : 'transparent',
                         outline: selected ? '1.5px solid var(--bolt-accent)' : 'none',
                       }}
                     >
-                      <span
-                        className="flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold"
-                        style={{ background: ic.bg, color: ic.fg }}
-                      >
-                        ⚡
-                      </span>
+                      <BoltAppIcon iconId={ic.id as AppIconId} className="h-11 w-11 shadow-sm" />
                       <span className="truncate text-[11px] font-medium" style={{ color: 'var(--bolt-text)' }}>
                         {ic.name.split(' ')[0]}
                       </span>
@@ -734,13 +753,39 @@ export function AppearanceView() {
             />
             <ListRow
               title="Lightning effects"
-              subtitle="Subtle charge feedback on Bolt actions"
-              trailing={<BoltSwitch checked={prefs.lightningFx} onChange={(v) => updatePrefs({ lightningFx: v })} />}
+              subtitle="Plays when opening a new tab or submitting a typed search"
+              trailing={
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => triggerLightning({ iconId: prefs.appIcon, intensity: 'full' })}
+                    className="bolt-btn-ghost rounded-lg border px-2.5 py-1 text-xs font-medium"
+                    style={{ borderColor: 'var(--bolt-outline)', color: 'var(--bolt-accent)' }}
+                  >
+                    Strike
+                  </button>
+                  <BoltSwitch
+                    checked={prefs.lightningFx}
+                    onChange={(v) => {
+                      updatePrefs({ lightningFx: v });
+                      if (v) window.setTimeout(() => triggerLightning({ iconId: prefs.appIcon, intensity: 'full' }), 40);
+                    }}
+                  />
+                </div>
+              }
             />
             <ListRow
               title="Lightning sound"
-              subtitle="Optional audio chime for Bolt cues"
-              trailing={<BoltSwitch checked={prefs.lightningSound} onChange={(v) => updatePrefs({ lightningSound: v })} />}
+              subtitle="Synthesized crackle & chime matching active icon"
+              trailing={
+                <BoltSwitch
+                  checked={prefs.lightningSound}
+                  onChange={(v) => {
+                    updatePrefs({ lightningSound: v });
+                    if (v) window.setTimeout(() => triggerLightning({ iconId: prefs.appIcon, intensity: 'subtle' }), 40);
+                  }}
+                />
+              }
             />
           </div>
         </div>
@@ -945,7 +990,7 @@ export function DeepSettingsView() {
 }
 
 export function AboutView() {
-  const { goBackScreen, setDashOpen, showToast } = useBolt();
+  const { prefs, goBackScreen, setDashOpen, showToast } = useBolt();
   const [checkText, setCheckText] = useState('Compares against the latest release on the public mirror.');
   const [checking, setChecking] = useState(false);
   const eggTaps = useRef(0);
@@ -997,7 +1042,7 @@ export function AboutView() {
         <div className="mx-auto max-w-3xl space-y-4">
           <div className="bolt-surface divide-y overflow-hidden" style={{ borderColor: 'var(--bolt-outline)' }}>
             <ListRow
-              icon={<img src="/bolt-icon.png" alt="Bolt" className="h-7 w-7 rounded-lg" referrerPolicy="no-referrer" />}
+              icon={<BoltAppIcon iconId={prefs.appIcon} className="h-8 w-8" />}
               title="Bolt"
               subtitle="A fast, private browser — no trackers, no bloat."
               value={`${BOLT_VERSION} (${BOLT_BUILD})`}
