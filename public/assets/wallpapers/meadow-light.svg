@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#FEF08A" />
+      <stop offset="100%" stop-color="#FDE047" />
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="22%" r="55%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52" />
+      <stop offset="100%" stop-color="#FDE047" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="cheek1" cx="12%" cy="82%" r="28%">
+      <stop offset="0%" stop-color="#EF4444" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#EF4444" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="cheek2" cx="88%" cy="82%" r="28%">
+      <stop offset="0%" stop-color="#EF4444" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#EF4444" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="800" height="1200" fill="url(#bg)" />
+  <rect width="800" height="1200" fill="url(#sun)" />
+  <rect width="800" height="1200" fill="url(#cheek1)" />
+  <rect width="800" height="1200" fill="url(#cheek2)" />
+  <path d="M480 260H640L598 370H530L554 445H465L480 520H410L418 590H365L356 485H426L410 415H488L464 345H435Z" fill="#FFFFFF" opacity="0.26" />
+  <circle cx="150" cy="240" r="95" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.25" />
+  <circle cx="660" cy="910" r="130" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.22" />
+  <circle cx="190" cy="540" r="8" fill="#FFFFFF" opacity="0.35" />
+  <circle cx="650" cy="210" r="6" fill="#FFFFFF" opacity="0.35" />
+  <circle cx="610" cy="680" r="10" fill="#FFFFFF" opacity="0.28" />
+</svg>

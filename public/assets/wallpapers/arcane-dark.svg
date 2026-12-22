@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0%" stop-color="#0C071B" />
+      <stop offset="52%" stop-color="#1E1138" />
+      <stop offset="100%" stop-color="#140A2B" />
+    </linearGradient>
+    <radialGradient id="orb" cx="62%" cy="32%" r="45%">
+      <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.28" />
+      <stop offset="40%" stop-color="#9333EA" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#0C071B" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="800" height="1200" fill="url(#bg)" />
+  <rect width="800" height="1200" fill="url(#orb)" />
+  <g fill="none" stroke="#FDE68A" stroke-opacity="0.16" stroke-width="1.5">
+    <path d="M120 260L260 190L390 290L500 180L640 250" />
+    <path d="M190 920L330 820L470 880L620 750" />
+    <circle cx="500" cy="380" r="160" stroke-dasharray="6 10" stroke-opacity="0.14" />
+    <circle cx="500" cy="380" r="240" stroke-opacity="0.08" />
+  </g>
+  <g fill="#FEF3C7">
+    <circle cx="120" cy="260" r="3" opacity="0.8" />
+    <circle cx="260" cy="190" r="2.2" opacity="0.65" />
+    <circle cx="390" cy="290" r="2.6" opacity="0.72" />
+    <circle cx="500" cy="180" r="3.4" opacity="0.85" />
+    <circle cx="640" cy="250" r="2.4" opacity="0.7" />
+    <circle cx="160" cy="480" r="1.8" opacity="0.55" />
+    <circle cx="710" cy="510" r="2.2" opacity="0.6" />
+    <circle cx="280" cy="650" r="1.6" opacity="0.5" />
+    <circle cx="620" cy="750" r="2.8" opacity="0.72" />
+    <circle cx="190" cy="920" r="2.4" opacity="0.68" />
+    <circle cx="470" cy="880" r="2" opacity="0.6" />
+    <circle cx="340" cy="1040" r="1.8" opacity="0.5" />
+    <path d="M498 355L502 376L523 380L502 384L498 405L494 384L473 380L494 376Z" fill="#FEF08A" opacity="0.48" />
+  </g>
+</svg>

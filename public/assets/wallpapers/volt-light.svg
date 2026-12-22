@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D4ED8" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+    <radialGradient id="g1" cx="68%" cy="24%" r="55%">
+      <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.38" />
+      <stop offset="100%" stop-color="#2563EB" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="g2" cx="25%" cy="80%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#2563EB" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="800" height="1200" fill="url(#bg)" />
+  <rect width="800" height="1200" fill="url(#g1)" />
+  <rect width="800" height="1200" fill="url(#g2)" />
+  <path d="M510 -20L360 410L475 410L295 820L340 490L245 490Z" fill="#FFFFFF" opacity="0.06" />
+  <path d="M-20 840L240 620L420 740L820 430" fill="none" stroke="#E0F2FE" stroke-width="2" opacity="0.18" />
+  <path d="M-10 910L290 700L470 810L810 540" fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity="0.1" />
+</svg>

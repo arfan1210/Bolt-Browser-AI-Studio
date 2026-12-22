@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050712" />
+      <stop offset="100%" stop-color="#120926" />
+    </linearGradient>
+    <linearGradient id="spec" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.55" />
+      <stop offset="28%" stop-color="#818CF8" stop-opacity="0.45" />
+      <stop offset="56%" stop-color="#E879F9" stop-opacity="0.45" />
+      <stop offset="80%" stop-color="#F43F5E" stop-opacity="0.38" />
+      <stop offset="100%" stop-color="#FDE047" stop-opacity="0.3" />
+    </linearGradient>
+    <radialGradient id="src" cx="20%" cy="74%" r="36%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
+      <stop offset="45%" stop-color="#22D3EE" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#050712" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="800" height="1200" fill="url(#bg)" />
+  <rect width="800" height="1200" fill="url(#src)" />
+  <polygon points="180,875 820,260 820,560 220,900" fill="url(#spec)" opacity="0.55" />
+  <polygon points="190,885 820,420 820,480" fill="#22D3EE" opacity="0.18" />
+  <polygon points="190,885 820,330 820,385" fill="#E879F9" opacity="0.18" />
+  <polygon points="190,885 820,260 820,305" fill="#FDE047" opacity="0.14" />
+  <line x1="-10" y1="955" x2="132" y2="892" stroke="#FFFFFF" stroke-width="2.6" opacity="0.72" />
+  <polygon points="165,830 230,938 100,938" fill="#FFFFFF" fill-opacity="0.1" stroke="#F8FAFC" stroke-opacity="0.5" stroke-width="2.2" stroke-linejoin="round" />
+  <line x1="130" y1="892" x2="200" y2="885" stroke="#FFFFFF" stroke-width="1.8" opacity="0.65" />
+</svg>

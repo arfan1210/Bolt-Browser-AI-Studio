@@ -1,0 +1,76 @@
+{
+  "triggers": ["new_tab", "typed_search"],
+  "animations": [
+    {
+      "iconId": 0,
+      "slug": "bolt",
+      "component": "src/assets/animations/BoltStrikeFx.tsx",
+      "cssKeyframesPrefix": "bolt-center-*",
+      "durationMs": 1700,
+      "subtleDurationMs": 680,
+      "easing": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "palette": ["#FFFFFF", "#7DD3FC", "#38BDF8", "#2563EB"],
+      "phases": [
+        "0%-24%: Zoom in (scale 0.26 -> 1.02, rotate -8deg -> 0deg) + veil fade in",
+        "24%-68%: Dwell pulse (1.055) + expanding ring (0.32 -> 2.15) + 16 outward sparks",
+        "68%-100%: Lift & dissolve out (scale 1.16, translateY -18px, opacity 0)"
+      ]
+    },
+    {
+      "iconId": 1,
+      "slug": "pika",
+      "component": "src/assets/animations/PikaRollFx.tsx",
+      "cssKeyframesPrefix": "bolt-pika-*",
+      "durationMs": 2300,
+      "easing": "cubic-bezier(0.25, 0.1, 0.25, 1)",
+      "palette": ["#FDE047", "#FACC15", "#292524", "#EF4444", "#78350F"],
+      "phases": [
+        "0%-16%: Bounce-in from -34vw with squash-stretch (0.84,1.12 -> 1.08,0.92 -> 1,1)",
+        "16%-90%: Two smooth hops across viewport while spinning -20deg -> 740deg",
+        "90%-100%: Upward leap out to 122vw (-56px Y, opacity 0)"
+      ]
+    },
+    {
+      "iconId": 2,
+      "slug": "wizard",
+      "component": "src/assets/animations/WizardCastFx.tsx",
+      "cssKeyframesPrefix": "bolt-wand-* / bolt-stroke-draw*",
+      "durationMs": 2000,
+      "easing": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "palette": ["#FFFBEB", "#FDE047", "#FBBF24", "#F59E0B", "#7C3F23"],
+      "phases": [
+        "0%-22%: Wand sweeps in from bottom-left & tip orb charges (scale 0.25 -> 1.22)",
+        "16%-66%: Procedural forked golden lightning draws outward from wand tip",
+        "66%-100%: Stroke retracts (-1 dashoffset) & wand lowers out"
+      ]
+    },
+    {
+      "iconId": 3,
+      "slug": "frost",
+      "component": "src/assets/animations/FrostStormFx.tsx",
+      "cssKeyframesPrefix": "bolt-frost-* / bolt-snowflake-fall",
+      "durationMs": 2400,
+      "easing": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "palette": ["#080E1C", "#1E293B", "#38BDF8", "#BAE6FD", "#FFFFFF"],
+      "phases": [
+        "0%-24%: Storm clouds drop from top, Himalayan peaks rise from bottom, 14 snowflakes begin falling",
+        "16%-72%: Thick sculpted snow-ice thunderbolt strikes & flashes cloud bellies twice",
+        "72%-100%: Clouds lift, peaks lower, snow & bolt dissolve out"
+      ]
+    },
+    {
+      "iconId": 4,
+      "slug": "neon",
+      "component": "src/assets/animations/NeonPrismFx.tsx",
+      "cssKeyframesPrefix": "bolt-prism-* / bolt-neon-hero",
+      "durationMs": 2100,
+      "easing": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "palette": ["#FFFFFF", "#22D3EE", "#818CF8", "#E879F9", "#F43F5E", "#FDE047"],
+      "phases": [
+        "0%-18%: White laser beam enters safe-framed tail prism (viewBox 700x660, xMidYMid meet)",
+        "16%-74%: Prism glints, spectrum fan widens & hero neon bolt surges from tail",
+        "74%-100%: Beam turns off & neon bolt lifts up-right dissolving out"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "version": "1.4.37-beta1",
+  "guide": "VISUAL_ASSETS.md",
+  "appIcons": [
+    { "id": 0, "slug": "bolt", "name": "Bolt (default)", "svg": "public/assets/app-icons/bolt.svg", "runnerSvg": "public/assets/runners/bolt.svg", "wallpaperId": "volt", "animation": "src/assets/animations/BoltStrikeFx.tsx" },
+    { "id": 1, "slug": "pika", "name": "Pika", "svg": "public/assets/app-icons/pika.svg", "runnerSvg": "public/assets/runners/pika.svg", "wallpaperId": "meadow", "animation": "src/assets/animations/PikaRollFx.tsx" },
+    { "id": 2, "slug": "wizard", "name": "Wizard", "svg": "public/assets/app-icons/wizard.svg", "runnerSvg": "public/assets/runners/wizard.svg", "wallpaperId": "arcane", "animation": "src/assets/animations/WizardCastFx.tsx" },
+    { "id": 3, "slug": "frost", "name": "Frost", "svg": "public/assets/app-icons/frost.svg", "runnerSvg": "public/assets/runners/frost.svg", "wallpaperId": "himalaya", "animation": "src/assets/animations/FrostStormFx.tsx" },
+    { "id": 4, "slug": "neon", "name": "Neon", "svg": "public/assets/app-icons/neon.svg", "runnerSvg": "public/assets/runners/neon.svg", "wallpaperId": "prism", "animation": "src/assets/animations/NeonPrismFx.tsx" }
+  ],
+  "wallpapers": {
+    "themed": [
+      { "id": "volt", "name": "Volt", "iconId": 0, "darkSvg": "public/assets/wallpapers/volt-dark.svg", "lightSvg": "public/assets/wallpapers/volt-light.svg", "alwaysLightLabel": true },
+      { "id": "meadow", "name": "Pika", "iconId": 1, "darkSvg": "public/assets/wallpapers/meadow-dark.svg", "lightSvg": "public/assets/wallpapers/meadow-light.svg", "alwaysLightLabel": false },
+      { "id": "arcane", "name": "Wizard", "iconId": 2, "darkSvg": "public/assets/wallpapers/arcane-dark.svg", "lightSvg": "public/assets/wallpapers/arcane-light.svg", "alwaysLightLabel": true },
+      { "id": "himalaya", "name": "Frost", "iconId": 3, "darkSvg": "public/assets/wallpapers/himalaya-dark.svg", "lightSvg": "public/assets/wallpapers/himalaya-light.svg", "alwaysLightLabel": true },
+      { "id": "prism", "name": "Neon", "iconId": 4, "darkSvg": "public/assets/wallpapers/prism-dark.svg", "lightSvg": "public/assets/wallpapers/prism-light.svg", "alwaysLightLabel": true }
+    ],
+    "classic": "src/assets/wallpapers/classic.ts"
+  },
+  "searchEngines": [
+    { "name": "Google", "svg": "public/engines/ic_engine_google.svg" },
+    { "name": "DuckDuckGo", "svg": "public/engines/ic_engine_ddg.svg" },
+    { "name": "Bing", "svg": "public/engines/ic_engine_bing.svg" },
+    { "name": "Brave Search", "svg": "public/engines/ic_engine_brave.svg" },
+    { "name": "Startpage", "svg": "public/engines/ic_engine_startpage.svg" }
+  ],
+  "animations": {
+    "specs": "src/assets/animations/specs.json",
+    "keyframesCss": "src/index.css",
+    "helpers": "src/assets/animations/helpers.ts",
+    "triggers": ["new_tab", "typed_search"]
+  },
+  "skins": "src/assets/skins/palettes.ts",
+  "runners": {
+    "components": "src/assets/runners/",
+    "svgs": "public/assets/runners/"
+  }
+}
